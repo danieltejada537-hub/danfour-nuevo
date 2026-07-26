@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DANFOUR AI</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0a0a0f;
+            color: #e0e0e0;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            padding: 20px;
+            text-align: center;
+            border-bottom: 2px solid #00d4ff;
+        }
+
+        .logo {
+            font-size: 48px;
+            font-weight: bold;
+            background: linear-gradient(90deg, #00d4ff, #ff00ff, #00ff88);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            letter-spacing: 8px;
+        }
+
+        .subtitle {
+            color: #888;
+            margin-top: 5px;
+            font-size: 14px;
+            letter-spacing: 4px;
+            text-transform: uppercase;
+        }
+
+        .status-bar {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            padding: 10px;
+            background: #12121a;
+            font-size: 12px;
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #00ff88;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .chat-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            max-width: 900px;
+            width: 100%;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .message {
+            display: flex;
+            gap: 12px;
+            max-width: 85%;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .message.user {
+            align-self: flex-end;
+            flex-direction: row-reverse;
+        }
+
+        /* AVATAR CON ANIMACIÓN NEURAL */
+        .message-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            flex-shrink: 0;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .message.user .message-avatar {
+            background: #2a2a3e;
+            color: #00d4ff;
+            font-size: 20px;
+        }
+
+        .message.ai .message-avatar {
+            background: linear-gradient(135deg, #00d4ff, #ff00ff, #00ff88);
+            background-size: 400% 400%;
+            animation: gradientShift 3s ease infinite;
+        }
+
+        @keyframes gradientShift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .neural-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+        }
+
+        .avatar-text {
+            position: relative;
+            z-index: 2;
+            color: white;
+            font-size: 14px;
+            font-weight: bold;
+            text-shadow: 0 0 10px rgba(0,0,0,0.5);
+        }
+
+        .message-content {
+            background: #1a1a2e;
+            padding: 14px 18px;
+            border-radius: 16px;
+            border: 1px solid #2a2a3e;
+            line-height: 1.6;
+        }
+
+        .message.user .message-content {
+            background: linear-gradient(135deg, rgba(0,212,255,0.1), rgba(255,0,255,0.1));
+            border-color: rgba(0,212,255,0.3);
+        }
+
+        .message-author {
+            font-size: 12px;
+            color: #00d4ff;
+            margin-bottom: 4px;
+            font-weight: bold;
+        }
+
+        .message.user .message-author {
+            color: #ff00ff;
+            text-align: right;
+        }
+
+        .input-area {
+            display: flex;
+            gap: 12px;
+            padding: 20px;
+            background: #12121a;
+            border-top: 1px solid #2a2a3e;
+        }
+
+        .input-wrapper {
+            flex: 1;
+            display: flex;
+            gap: 12px;
+            align-items: flex-end;
+        }
+
+        #message-input {
+            flex: 1;
+            background: #0a0a0f;
+            border: 1px solid #2a2a3e;
+            border-radius: 12px;
+            padding: 12px 16px;
+            color: #e0e0e0;
+            font-size: 15px;
+            resize: none;
+            min-height: 48px;
+            max-height: 120px;
+            outline: none;
+        }
+
+        #message-input:focus {
+            border-color: #00d4ff;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border-radius: 12px;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-send {
+            background: linear-gradient(135deg, #00d4ff, #ff00ff);
+            color: white;
+        }
+
+        .btn-send:hover {
+            transform: scale(1.05);
+            box-shadow: 0 4px 20px rgba(0,212,255,0.3);
+        }
+
+        .btn-voice {
+            background: #2a2a3e;
+            color: #00d4ff;
+            border: 1px solid #2a2a3e;
+        }
+
+        .btn-voice:hover {
+            border-color: #00d4ff;
+        }
+
+        .typing {
+            display: flex;
+            gap: 6px;
+            padding: 16px;
+        }
+
+        .typing span {
+            width: 10px;
+            height: 10px;
+            background: #00d4ff;
+            border-radius: 50%;
+            animation: bounce 1.4s ease-in-out infinite;
+        }
+
+        .typing span:nth-child(2) { animation-delay: 0.2s; }
+        .typing span:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes bounce {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-10px); }
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #0a0a0f;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #2a2a3e;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="logo">DANFOUR</div>
+        <div class="subtitle">Inteligencia Artificial Avanzada</div>
+    </div>
+
+    <div class="status-bar">
+        <div class="status-item">
+            <div class="status-dot" id="status-dot"></div>
+            <span id="status-text">Conectando...</span>
+        </div>
+        <div class="status-item">
+            <span>🧠</span>
+            <span>175B parámetros</span>
+        </div>
+        <div class="status-item">
+            <span>⚡</span>
+            <span id="response-time">-- ms</span>
+        </div>
+    </div>
+
+    <div class="chat-container">
+        <div class="messages" id="messages">
+            <div class="message ai">
+                <div class="message-avatar" id="d4-avatar">
+                    <canvas class="neural-canvas" id="neural-canvas"></canvas>
+                    <span class="avatar-text">D4</span>
+                </div>
+                <div class="message-content">
+                    <div class="message-author">DANFOUR</div>
+                    <div>
+                        👋 ¡Hola! Soy <strong>DANFOUR</strong>, tu inteligencia artificial avanzada.<br><br>
+                        ¿En qué puedo ayudarte?
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="input-area">
+            <div class="input-wrapper">
+                <button class="btn btn-voice" id="voice-btn" onclick="toggleVoice()" title="Hablar">🎤</button>
+                <textarea id="message-input" placeholder="Escribe tu mensaje para DANFOUR..." rows="1" onkeydown="handleKey(event)"></textarea>
+                <button class="btn btn-send" onclick="sendMessage()" title="Enviar">➤ Enviar</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'http://localhost:3000/api';
+        let isProcessing = false;
+        let recognition = null;
+
+        // Animación neural del avatar
+        function initNeuralAvatar() {
+            const canvas = document.getElementById('neural-canvas');
+            const ctx = canvas.getContext('2d');
+            const avatar = document.getElementById('d4-avatar');
+            canvas.width = avatar.offsetWidth;
+            canvas.height = avatar.offsetHeight;
+            
+            const nodes = [];
+            for (let i = 0; i < 15; i++) {
+                nodes.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    vx: (Math.random() - 0.5) * 1.5,
+                    vy: (Math.random() - 0.5) * 1.5,
+                    radius: Math.random() * 2 + 1,
+                    pulse: Math.random() * Math.PI * 2
+                });
+            }
+            
+            function animate() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                
+                nodes.forEach((node, i) => {
+                    nodes.slice(i + 1).forEach(other => {
+                        const dx = other.x - node.x;
+                        const dy = other.y - node.y;
+                        const dist = Math.sqrt(dx * dx + dy * dy);
+                        
+                        if (dist < 30) {
+                            ctx.beginPath();
+                            ctx.moveTo(node.x, node.y);
+                            ctx.lineTo(other.x, other.y);
+                            ctx.strokeStyle = `rgba(255, 255, 255, ${0.3 * (1 - dist / 30)})`;
+                            ctx.lineWidth = 0.5;
+                            ctx.stroke();
+                        }
+                    });
+                });
+                
+                nodes.forEach(node => {
+                    node.x += node.vx;
+                    node.y += node.vy;
+                    
+                    if (node.x < 5 || node.x > canvas.width - 5) node.vx *= -1;
+                    if (node.y < 5 || node.y > canvas.height - 5) node.vy *= -1;
+                    
+                    node.x = Math.max(5, Math.min(canvas.width - 5, node.x));
+                    node.y = Math.max(5, Math.min(canvas.height - 5, node.y));
+                    
+                    node.pulse += 0.05;
+                    const pulseRadius = node.radius + Math.sin(node.pulse) * 1;
+                    
+                    ctx.beginPath();
+                    ctx.arc(node.x, node.y, pulseRadius, 0, Math.PI * 2);
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+                    ctx.fill();
+                    
+                    ctx.beginPath();
+                    ctx.arc(node.x, node.y, pulseRadius * 2, 0, Math.PI * 2);
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+                    ctx.fill();
+                });
+                
+                requestAnimationFrame(animate);
+            }
+            
+            animate();
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initNeuralAvatar();
+            checkStatus();
+            initVoice();
+        });
+
+        async function checkStatus() {
+            try {
+                const response = await fetch(`${API_URL}/status`);
+                const data = await response.json();
+                
+                const dot = document.getElementById('status-dot');
+                const text = document.getElementById('status-text');
+                
+                if (data.status === 'online') {
+                    dot.style.background = '#00ff88';
+                    text.textContent = 'Conectado';
+                }
+            } catch (error) {
+                const dot = document.getElementById('status-dot');
+                const text = document.getElementById('status-text');
+                dot.style.background = '#ff4444';
+                text.textContent = 'Desconectado';
+            }
+        }
+
+        async function sendMessage() {
+            const input = document.getElementById('message-input');
+            const message = input.value.trim();
+            
+            if (!message || isProcessing) return;
+            
+            input.value = '';
+            input.style.height = 'auto';
+            
+            addMessage('user', message);
+            showTyping();
+            
+            isProcessing = true;
+            const startTime = Date.now();
+            
+            try {
+                const response = await fetch(`${API_URL}/chat/message`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ message })
+                });
+                
+                const data = await response.json();
+                const elapsed = Date.now() - startTime;
+                
+                document.getElementById('response-time').textContent = `${elapsed} ms`;
+                
+                hideTyping();
+                
+                if (data.success) {
+                    addMessage('ai', data.response);
+                    speak(data.response);
+                } else {
+                    addMessage('ai', '❌ Error: ' + (data.error || 'No se pudo procesar'));
+                }
+                
+            } catch (error) {
+                hideTyping();
+                addMessage('ai', '❌ Error de conexión. Asegúrate de que el servidor esté corriendo.');
+            }
+            
+            isProcessing = false;
+        }
+
+        function addMessage(role, content) {
+            const messages = document.getElementById('messages');
+            const div = document.createElement('div');
+            div.className = `message ${role}`;
+            
+            let avatarHTML = '';
+            if (role === 'user') {
+                avatarHTML = '<div class="message-avatar">👤</div>';
+            } else {
+                const id = Date.now();
+                avatarHTML = `
+                    <div class="message-avatar" id="d4-avatar-${id}">
+                        <canvas class="neural-canvas" id="neural-canvas-${id}"></canvas>
+                        <span class="avatar-text">D4</span>
+                    </div>
+                `;
+            }
+            
+            const author = role === 'user' ? 'Tú' : 'DANFOUR';
+            
+            let html = content
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\n/g, '<br>');
+            
+            div.innerHTML = `
+                ${avatarHTML}
+                <div class="message-content">
+                    <div class="message-author">${author}</div>
+                    <div>${html}</div>
+                </div>
+            `;
+            
+            messages.appendChild(div);
+            messages.scrollTop = messages.scrollHeight;
+            
+            if (role === 'ai') {
+                const canvas = div.querySelector('canvas');
+                if (canvas) initNeuralAvatarForElement(canvas);
+            }
+        }
+
+        function initNeuralAvatarForElement(canvas) {
+            const ctx = canvas.getContext('2d');
+            const avatar = canvas.parentElement;
+            canvas.width = avatar.offsetWidth;
+            canvas.height = avatar.offsetHeight;
+            
+            const nodes = [];
+            for (let i = 0; i < 12; i++) {
+                nodes.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    vx: (Math.random() - 0.5) * 1.5,
+                    vy: (Math.random() - 0.5) * 1.5,
+                    radius: Math.random() * 2 + 1,
+                    pulse: Math.random() * Math.PI * 2
+                });
+            }
+            
+            function animate() {
+                if (!canvas.isConnected) return;
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                
+                nodes.forEach((node, i) => {
+                    nodes.slice(i + 1).forEach(other => {
+                        const dx = other.x - node.x;
+                        const dy = other.y - node.y;
+                        const dist = Math.sqrt(dx * dx + dy * dy);
+                        
+                        if (dist < 30) {
+                            ctx.beginPath();
+                            ctx.moveTo(node.x, node.y);
+                            ctx.lineTo(other.x, other.y);
+                            ctx.strokeStyle = `rgba(255, 255, 255, ${0.3 * (1 - dist / 30)})`;
+                            ctx.lineWidth = 0.5;
+                            ctx.stroke();
+                        }
+                    });
+                });
+                
+                nodes.forEach(node => {
+                    node.x += node.vx;
+                    node.y += node.vy;
+                    
+                    if (node.x < 5 || node.x > canvas.width - 5) node.vx *= -1;
+                    if (node.y < 5 || node.y > canvas.height - 5) node.vy *= -1;
+                    
+                    node.x = Math.max(5, Math.min(canvas.width - 5, node.x));
+                    node.y = Math.max(5, Math.min(canvas.height - 5, node.y));
+                    
+                    node.pulse += 0.05;
+                    const pulseRadius = node.radius + Math.sin(node.pulse) * 1;
+                    
+                    ctx.beginPath();
+                    ctx.arc(node.x, node.y, pulseRadius, 0, Math.PI * 2);
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.8)';
+                    ctx.fill();
+                    
+                    ctx.beginPath();
+                    ctx.arc(node.x, node.y, pulseRadius * 2, 0, Math.PI * 2);
+                    ctx.fillStyle = 'rgba(255, 255, 255, 0.2)';
+                    ctx.fill();
+                });
+                
+                requestAnimationFrame(animate);
+            }
+            
+            animate();
+        }
+
+        function showTyping() {
+            const messages = document.getElementById('messages');
+            const div = document.createElement('div');
+            div.className = 'message ai typing';
+            div.id = 'typing-indicator';
+            div.innerHTML = `
+                <div class="message-avatar" style="background: linear-gradient(135deg, #00d4ff, #ff00ff);">
+                    <span style="color: white; font-weight: bold;">D4</span>
+                </div>
+                <div class="message-content">
+                    <div class="typing">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </div>
+                </div>
+            `;
+            messages.appendChild(div);
+            messages.scrollTop = messages.scrollHeight;
+        }
+
+        function hideTyping() {
+            const indicator = document.getElementById('typing-indicator');
+            if (indicator) indicator.remove();
+        }
+
+        function initVoice() {
+            if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+                const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+                recognition = new SpeechRecognition();
+                recognition.lang = 'es-ES';
+                recognition.continuous = false;
+                
+                recognition.onresult = (event) => {
+                    const transcript = event.results[0][0].transcript;
+                    document.getElementById('message-input').value = transcript;
+                    sendMessage();
+                };
+                
+                recognition.onend = () => {
+                    document.getElementById('voice-btn').classList.remove('recording');
+                };
+            }
+        }
+
+        function toggleVoice() {
+            if (!recognition) {
+                alert('Tu navegador no soporta reconocimiento de voz');
+                return;
+            }
+            
+            const btn = document.getElementById('voice-btn');
+            
+            if (btn.classList.contains('recording')) {
+                recognition.stop();
+                btn.classList.remove('recording');
+            } else {
+                recognition.start();
+                btn.classList.add('recording');
+            }
+        }
+
+        function speak(text) {
+            if (!window.speechSynthesis) return;
+            
+            const cleanText = text
+                .replace(/\*\*/g, '')
+                .replace(/```[\s\S]*?```/g, '[código]')
+                .replace(/`([^`]+)`/g, '$1');
+            
+            const utterance = new SpeechSynthesisUtterance(cleanText);
+            utterance.lang = 'es-ES';
+            utterance.rate = 1;
+            utterance.pitch = 1;
+            
+            window.speechSynthesis.speak(utterance);
+        }
+
+        function handleKey(event) {
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                sendMessage();
+            }
+            
+            const textarea = event.target;
+            textarea.style.height = 'auto';
+            textarea.style.height = Math.min(textarea.scrollHeight, 120) + 'px';
+        }
+
+        document.getElementById('message-input').addEventListener('input', function() {
+            this.style.height = 'auto';
+            this.style.height = Math.min(this.scrollHeight, 120) + 'px';
+        });
+    </script>
+</body>
+</html>
